@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - BloodBridge</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <!-- Header -->
+    <div class="header-bar">
+        <div class="header-content">
+            <div class="logo-mini">BloodBridge</div>
+            <h1 id="pageTitle">Dashboard</h1>
+            <button class="btn btn-text" onclick="logoutUser()">Logout</button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container dashboard-container">
+        <!-- Dashboard Navigation -->
+        <div class="dashboard-nav">
+            <button class="nav-btn active" onclick="switchTab('profile')">👤 Profile</button>
+            <button class="nav-btn" onclick="switchTab('requests')">🚨 Requests <span class="nav-count hidden" id="reqBadge">0</span></button>
+            <button class="nav-btn" onclick="switchTab('availability')">📍 Availability</button>
+            <button class="nav-btn" onclick="switchTab('history')">📜 History</button>
+            <button class="nav-btn" onclick="switchTab('settings')">⚙️ Settings</button>
+        </div>
+
+        <!-- Profile Tab -->
+        <div id="profileTab" class="dashboard-tab active">
+            <div class="tab-content">
+                <h2>Your Profile</h2>
+                
+                <div class="profile-card">
+                    <div class="profile-avatar">
+                        <div class="avatar-placeholder" id="avatarPlaceholder">D</div>
+                    </div>
+                    
+                    <div class="profile-info">
+                        <div class="info-group">
+                            <label>Full Name</label>
+                            <p id="profileName">-</p>
+                        </div>
+                        <div class="info-group">
+                            <label>Email</label>
+                            <p id="profileEmail">-</p>
+                        </div>
+                        <div class="info-group">
+                            <label>Blood Group</label>
+                            <p id="profileBlood" class="blood-badge">-</p>
+                        </div>
+                        <div class="info-group">
+                            <label>Location</label>
+                            <p id="profileLocation">-</p>
+                        </div>
+                        <div class="info-group">
+                            <label>Contact Number</label>
+                            <p id="profileContact">-</p>
+                        </div>
+                        <div class="info-group">
+                            <label>Member Since</label>
+                            <p id="profileMemberSince">-</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="impact-section">
+                    <h3>Your Impact</h3>
+                    <div class="impact-grid">
+                        <div class="impact-card">
+                            <div class="impact-icon">❤️</div>
+                            <div class="impact-stat">
+                                <div class="stat-num" id="livesHelped">0</div>
+                                <div class="stat-text">Lives Impacted (est.)</div>
+                            </div>
+                        </div>
+                        <div class="impact-card">
+                            <div class="impact-icon">🩸</div>
+                            <div class="impact-stat">
+                                <div class="stat-num" id="donationsCount">0</div>
+                                <div class="stat-text">Times Donated</div>
+                            </div>
+                        </div>
+                        <div class="impact-card">
+                            <div class="impact-icon">🚨</div>
+                            <div class="impact-stat">
+                                <div class="stat-num" id="requestsAnswered">0</div>
+                                <div class="stat-text">Requests Answered</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="edit-section">
+                    <button class="btn btn-primary" onclick="editProfile()">
+                        ✏️ Edit Profile
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Requests Tab -->
+        <div id="requestsTab" class="dashboard-tab hidden">
+            <div class="tab-content">
+                <h2>Emergency Requests Near You</h2>
+                <p class="section-desc">Open requests your blood group can fill - most urgent first.</p>
+                <div id="requestList" class="request-list"><p class="muted">Loading...</p></div>
+            </div>
+        </div>
+
+        <!-- Availability Tab -->
+        <div id="availabilityTab" class="dashboard-tab hidden">
+            <div class="tab-content">
+                <h2>Donation Availability</h2>
+                
+                <div class="availability-card">
+                    <div class="availability-status">
+                        <h3>Current Status</h3>
+                        <div class="status-display" id="statusDisplay">
+                            <span class="status-indicator available"></span>
+                            <span class="status-text">Available to Donate</span>
+                        </div>
+                    </div>
+
+                    <div class="availability-toggle-section">
+                        <h3>Change Your Availability</h3>
+                        <p class="section-desc">Toggle your status to let receivers know when you're available</p>
+                        
+                        <div class="toggle-switch">
+                            <input type="checkbox" id="availabilityToggle" checked onchange="toggleAvailability()">
+                            <label for="availabilityToggle">
+                                <span class="toggle-text" id="toggleText">Available</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="availability-schedule">
+                        <h3>When Can You Donate?</h3>
+                        <div class="schedule-options">
+                            <label class="schedule-option">
+                                <input type="checkbox" checked>
+                                <span>All Day</span>
+                            </label>
+                            <label class="schedule-option">
+                                <input type="checkbox">
+                                <span>9 AM - 5 PM</span>
+                            </label>
+                            <label class="schedule-option">
+                                <input type="checkbox">
+                                <span>Emergency Only</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="last-donation">
+                        <h3>Donation Eligibility</h3>
+                        <div class="eligibility" id="eligibilityBox">
+                            <div class="elig-bar"><div class="elig-fill" id="eligFill"></div></div>
+                            <p id="lastDonationDate">Never donated yet</p>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="saveAvailability()">
+                    Save Availability
+                </button>
+            </div>
+        </div>
+
+        <!-- History Tab -->
+        <div id="historyTab" class="dashboard-tab hidden">
+            <div class="tab-content">
+                <h2>Donation History</h2>
+
+                <form class="log-form" onsubmit="logDonation(event)">
+                    <h3>Log a Donation</h3>
+                    <div class="log-grid">
+                        <input type="date" id="donDate" class="form-input" required>
+                        <input type="text" id="donHospital" class="form-input" placeholder="Hospital / blood bank">
+                        <select id="donUnits" class="form-input"><option value="1">1 unit</option><option value="2">2 units</option></select>
+                        <button type="submit" class="btn btn-primary">Add</button>
+                    </div>
+                    <p class="muted">After a donation you are marked unavailable for 90 days automatically.</p>
+                </form>
+                
+                <div id="historyList" class="history-list">
+                    <div class="empty-history">
+                        <p>📋 No donation history yet</p>
+                        <p style="font-size: 0.9em; color: #666;">Your donations will appear here</p>
+                    </div>
+                </div>
+
+                <!-- Sample History Item (for reference) -->
+                <template id="historyItemTemplate">
+                    <div class="history-item">
+                        <div class="history-header">
+                            <span class="history-title" id="historyTitle">-</span>
+                            <span class="history-date" id="historyDate">-</span>
+                        </div>
+                        <div class="history-details">
+                            <p id="historyRecipient">-</p>
+                            <p id="historyLocation">-</p>
+                        </div>
+                        <div class="history-status">
+                            <span class="status-badge completed">Completed</span>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="settingsTab" class="dashboard-tab hidden">
+            <div class="tab-content">
+                <h2>Settings</h2>
+                
+                <div class="settings-section">
+                    <h3>Notifications</h3>
+                    <div class="setting-item">
+                        <div class="setting-label">
+                            <p>Email Notifications</p>
+                            <p class="setting-desc">Receive emails when receivers request your blood</p>
+                        </div>
+                        <div class="toggle-switch">
+                            <input type="checkbox" id="emailNotif" checked>
+                            <label for="emailNotif"></label>
+                        </div>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-label">
+                            <p>SMS Notifications</p>
+                            <p class="setting-desc">Get instant SMS alerts for donation requests</p>
+                        </div>
+                        <div class="toggle-switch">
+                            <input type="checkbox" id="smsNotif" checked>
+                            <label for="smsNotif"></label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3>Privacy</h3>
+                    <div class="setting-item">
+                        <div class="setting-label">
+                            <p>Show Contact Details to Receivers</p>
+                            <p class="setting-desc">Allow receivers to see your phone number and email</p>
+                        </div>
+                        <div class="toggle-switch">
+                            <input type="checkbox" id="showContact" checked>
+                            <label for="showContact"></label>
+                        </div>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-label">
+                            <p>Show Location Details</p>
+                            <p class="setting-desc">Allow receivers to see your exact location on map</p>
+                        </div>
+                        <div class="toggle-switch">
+                            <input type="checkbox" id="showLocation" checked>
+                            <label for="showLocation"></label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-section danger-zone">
+                    <h3>Danger Zone</h3>
+                    <button class="btn btn-danger" onclick="deleteAccount()">
+                        🗑️ Delete Account
+                    </button>
+                </div>
+
+                <button class="btn btn-primary" onclick="saveSettings()">
+                    Save Settings
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alerts -->
+    <div id="alertContainer" class="alert-container"></div>
+
+    <script src="{{ url_for('static', filename='main.js') }}"></script>
+    <script>document.addEventListener('DOMContentLoaded', initDashboard);</script>
+</body>
+</html>

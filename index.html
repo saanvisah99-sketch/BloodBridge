@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BloodBridge - Save Lives Together</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <!-- Hero Section -->
+    <div class="hero-section">
+        <div class="hero-content">
+            <div class="logo-container">
+                <div class="logo">🩸</div>
+                <h1 class="main-title">BloodBridge</h1>
+                <p class="tagline">Connect Donors. Save Lives. Instantly.</p>
+            </div>
+            
+            <div class="hero-description">
+                <p>Emergency blood needed? Find compatible donors near you in minutes.</p>
+                <p>Want to donate? Register and help save lives in your community.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Stats -->
+    <div class="stats-strip" id="statsStrip">
+        <div class="stat-pill"><strong id="statDonors">-</strong><span>Registered Donors</span></div>
+        <div class="stat-pill"><strong id="statAvailable">-</strong><span>Available Now</span></div>
+        <div class="stat-pill"><strong id="statDonations">-</strong><span>Units Donated</span></div>
+        <div class="stat-pill"><strong id="statRequests">-</strong><span>Open Requests</span></div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Role Selection -->
+        <div id="roleSelection" class="role-selection">
+            <h2>How can we help you today?</h2>
+            <div class="role-cards">
+                <!-- Donor Card -->
+                <div class="role-card donor-card" id="donorCard">
+                    <div class="role-icon">🩸</div>
+                    <h3>I Want to Donate</h3>
+                    <p>Register as a blood donor and help save lives in your community</p>
+                    <div class="card-benefits">
+                        <div class="benefit">✓ Make a difference</div>
+                        <div class="benefit">✓ Quick registration</div>
+                        <div class="benefit">✓ Flexible scheduling</div>
+                    </div>
+                    <button class="btn btn-primary" onclick="selectRole('donor')">
+                        Become a Donor
+                    </button>
+                </div>
+
+                <!-- Receiver Card -->
+                <div class="role-card receiver-card" id="receiverCard">
+                    <div class="role-icon">❤️</div>
+                    <h3>I Need Blood</h3>
+                    <p>Find compatible blood donors nearby and request donations urgently</p>
+                    <div class="card-benefits">
+                        <div class="benefit">✓ Find donors fast</div>
+                        <div class="benefit">✓ Real-time location</div>
+                        <div class="benefit">✓ Direct contact</div>
+                    </div>
+                    <button class="btn btn-primary btn-danger" onclick="selectRole('receiver')">
+                        Find Donors
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Login/Register Section (Hidden initially) -->
+        <div id="authSection" class="auth-section hidden">
+            <!-- OTP Verification -->
+            <div id="otpContainer" class="auth-container">
+                <h2>Welcome to BloodBridge</h2>
+                
+                <!-- Step 1: Email Input -->
+                <div id="emailStep" class="auth-step">
+                    <h3>Enter Your Email</h3>
+                    <p class="step-desc">We'll send you a One-Time Password (OTP) for verification</p>
+                    
+                    <div class="form-group">
+                        <label for="emailInput">Email Address</label>
+                        <input 
+                            type="email" 
+                            id="emailInput" 
+                            class="form-input"
+                            placeholder="your.email@example.com"
+                            required
+                        >
+                    </div>
+
+                    <button class="btn btn-primary full-width" onclick="sendOTP()">
+                        Send OTP
+                    </button>
+
+                    <div class="auth-footer">
+                        <a href="#" onclick="backToRole()">← Back to Selection</a>
+                    </div>
+                </div>
+
+                <!-- Step 2: OTP Verification -->
+                <div id="otpStep" class="auth-step hidden">
+                    <h3>Verify Your Email</h3>
+                    <p class="step-desc">Enter the 6-digit code sent to your email</p>
+                    <p id="otpEmail" class="email-display"></p>
+                    
+                    <div id="demoBanner" class="demo-banner hidden">
+                        <span>🧪 Demo mode - your OTP is</span>
+                        <strong id="demoOtpValue">------</strong>
+                    </div>
+
+                    <div class="form-group">
+                        <label>One-Time Password</label>
+                        <div class="otp-boxes" id="otpBoxes">
+                            <input class="otp-box" maxlength="1" inputmode="numeric" autocomplete="one-time-code">
+                            <input class="otp-box" maxlength="1" inputmode="numeric">
+                            <input class="otp-box" maxlength="1" inputmode="numeric">
+                            <input class="otp-box" maxlength="1" inputmode="numeric">
+                            <input class="otp-box" maxlength="1" inputmode="numeric">
+                            <input class="otp-box" maxlength="1" inputmode="numeric">
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary full-width" onclick="verifyOTP()">
+                        Verify OTP
+                    </button>
+
+                    <div class="resend-section">
+                        <p>Didn't receive the code?</p>
+                        <button class="btn btn-text" id="resendBtn" onclick="sendOTP()" disabled>Resend OTP</button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Registration (if new user) -->
+                <div id="registrationStep" class="auth-step hidden">
+                    <h3>Complete Your Profile</h3>
+                    <p class="step-desc">Fill in your details to complete registration</p>
+
+                    <form id="registrationForm" onsubmit="completeRegistration(event)">
+                        <div class="form-group">
+                            <label for="fullName">Full Name</label>
+                            <input 
+                                type="text" 
+                                id="fullName" 
+                                class="form-input"
+                                placeholder="John Doe"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="bloodGroup">Blood Group</label>
+                            <select id="bloodGroup" class="form-input" required>
+                                <option value="">Select Blood Group</option>
+                                <option value="O+">O+</option>
+                                <option value="O-">O-</option>
+                                <option value="A+">A+</option>
+                                <option value="A-">A-</option>
+                                <option value="B+">B+</option>
+                                <option value="B-">B-</option>
+                                <option value="AB+">AB+</option>
+                                <option value="AB-">AB-</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="location">Location/City</label>
+                            <input 
+                                type="text" 
+                                id="location" 
+                                class="form-input"
+                                placeholder="New York"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="contact">Contact Number</label>
+                            <input 
+                                type="tel" 
+                                id="contact" 
+                                class="form-input"
+                                placeholder="+1 (555) 123-4567"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="latitude">Your Latitude (optional)</label>
+                            <input 
+                                type="number" 
+                                id="latitude" 
+                                class="form-input"
+                                step="0.0001"
+                                placeholder="40.7128"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="longitude">Your Longitude (optional)</label>
+                            <input 
+                                type="number" 
+                                id="longitude" 
+                                class="form-input"
+                                step="0.0001"
+                                placeholder="-74.0060"
+                            >
+                        </div>
+
+                        <div class="form-group checkbox">
+                            <input type="checkbox" id="agreeTerms" required>
+                            <label for="agreeTerms">I agree to the Terms of Service</label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary full-width">
+                            Complete Registration
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search Section (For Receivers) -->
+        <div id="searchSection" class="search-section hidden">
+            <div class="search-container">
+                <h2>Find Compatible Donors</h2>
+                
+                <form id="searchForm" onsubmit="searchDonors(event)">
+                    <div class="search-grid">
+                        <div class="form-group">
+                            <label for="searchBloodGroup">Your Blood Group</label>
+                            <select id="searchBloodGroup" class="form-input" required>
+                                <option value="">Select Blood Group</option>
+                                <option value="O+">O+</option>
+                                <option value="O-">O-</option>
+                                <option value="A+">A+</option>
+                                <option value="A-">A-</option>
+                                <option value="B+">B+</option>
+                                <option value="B-">B-</option>
+                                <option value="AB+">AB+</option>
+                                <option value="AB-">AB-</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="searchLocation">Location</label>
+                            <input 
+                                type="text" 
+                                id="searchLocation" 
+                                class="form-input"
+                                placeholder="Enter your location"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="getLocationBtn" style="opacity: 0; height: 0;">GPS</label>
+                            <button type="button" class="btn btn-secondary" id="getLocationBtn" onclick="getLocation()">
+                                📍 Use My Location
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary full-width">
+                        Search Donors
+                    </button>
+                </form>
+
+                <div class="search-footer">
+                    <button class="btn btn-text" onclick="logoutUser()">Logout</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Emergency Requests (For Receivers) -->
+        <div id="requestSection" class="search-section hidden">
+            <div class="search-container">
+                <h2>🚨 Post an Emergency Request</h2>
+                <p class="step-desc">Can't find a match? Broadcast your need - compatible donors in your city will see it on their dashboard.</p>
+                <form id="requestForm" onsubmit="submitRequest(event)">
+                    <div class="search-grid">
+                        <div class="form-group">
+                            <label for="reqPatient">Patient Name</label>
+                            <input type="text" id="reqPatient" class="form-input" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="reqBlood">Blood Group Needed</label>
+                            <select id="reqBlood" class="form-input" required>
+                                <option value="">Select</option>
+                                <option>O+</option><option>O-</option><option>A+</option><option>A-</option>
+                                <option>B+</option><option>B-</option><option>AB+</option><option>AB-</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="reqUnits">Units</label>
+                            <input type="number" id="reqUnits" class="form-input" min="1" max="10" value="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="reqUrgency">Urgency</label>
+                            <select id="reqUrgency" class="form-input">
+                                <option value="critical">Critical (within hours)</option>
+                                <option value="urgent" selected>Urgent (within a day)</option>
+                                <option value="normal">Normal (planned)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="reqHospital">Hospital</label>
+                            <input type="text" id="reqHospital" class="form-input" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="reqLocation">City</label>
+                            <input type="text" id="reqLocation" class="form-input" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="reqContact">Contact Number</label>
+                            <input type="tel" id="reqContact" class="form-input" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-danger full-width">Post Request</button>
+                </form>
+
+                <h3 style="margin-top:2rem;">My Requests</h3>
+                <div id="myRequests" class="request-list"><p class="muted">No requests yet.</p></div>
+            </div>
+        </div>
+
+        <!-- Donor Dashboard (For Donors) -->
+        <div id="donorDashboard" class="donor-dashboard hidden">
+            <div class="dashboard-container">
+                <div class="dashboard-header">
+                    <h2>Welcome, <span id="donorName">Donor</span>!</h2>
+                    <p>Thank you for being a lifesaver</p>
+                </div>
+
+                <div class="donor-info-card">
+                    <div class="info-row">
+                        <span class="info-label">Blood Group:</span>
+                        <span class="info-value" id="donorBlood">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Location:</span>
+                        <span class="info-value" id="donorLocation">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Contact:</span>
+                        <span class="info-value" id="donorContact">-</span>
+                    </div>
+                </div>
+
+                <div class="availability-section">
+                    <h3>Your Availability</h3>
+                    <div class="toggle-switch">
+                        <input type="checkbox" id="availabilityToggle" checked onchange="updateAvailability()">
+                        <label for="availabilityToggle">
+                            <span class="toggle-text" id="availabilityText">Available to Donate</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="donation-history">
+                    <h3>Donation Impact</h3>
+                    <div class="impact-stats">
+                        <div class="stat-box">
+                            <div class="stat-number">5</div>
+                            <div class="stat-label">Lives Helped</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number">3</div>
+                            <div class="stat-label">Donations Made</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number">100%</div>
+                            <div class="stat-label">Reliability</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-footer">
+                    <button class="btn btn-secondary full-width" onclick="logoutUser()">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alerts & Messages -->
+    <div id="alertContainer" class="alert-container"></div>
+
+    <!-- Loading Spinner -->
+    <div id="loadingSpinner" class="loading-spinner hidden">
+        <div class="spinner"></div>
+        <p>Loading...</p>
+    </div>
+    <!-- Loading Spinner -->
+    <script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>

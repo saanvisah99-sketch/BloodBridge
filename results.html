@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Results - BloodBridge</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+   
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        /* ===== MAP STYLES ===== */
+        #leafletMap {
+            width: 100%;
+            height: 500px;
+            border-radius: 12px;
+            z-index: 1;
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+
+        .map-popup-donor {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            min-width: 180px;
+        }
+
+        .map-popup-donor h4 {
+            color: #d63031;
+            margin: 0 0 6px 0;
+            font-size: 1rem;
+        }
+
+        .map-popup-donor p {
+            margin: 3px 0;
+            font-size: 0.85rem;
+            color: #374151;
+        }
+
+        .map-popup-donor .popup-blood {
+            display: inline-block;
+            background: #d63031;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            margin-bottom: 4px;
+        }
+
+        .map-popup-donor .popup-distance {
+            color: #d63031;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .map-popup-donor .popup-available {
+            color: #00b894;
+            font-weight: 600;
+        }
+
+        .map-popup-donor .popup-unavailable {
+            color: #9ca3af;
+            font-weight: 600;
+        }
+
+        .map-popup-contact-btn {
+            display: block;
+            width: 100%;
+            margin-top: 8px;
+            padding: 6px 12px;
+            background: #d63031;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .map-popup-contact-btn:hover {
+            background: #c92a2a;
+        }
+
+        /* Distance line label */
+        .distance-info-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-top: 16px;
+        }
+
+        .distance-info-panel h4 {
+            color: #d63031;
+            margin: 0 0 12px 0;
+            font-size: 1rem;
+            border-bottom: 2px solid #fef2f2;
+            padding-bottom: 8px;
+        }
+
+        .distance-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #f3f4f6;
+            font-size: 0.9rem;
+        }
+
+        .distance-row:last-child {
+            border-bottom: none;
+        }
+
+        .distance-row .d-label {
+            color: #6b7280;
+            font-weight: 500;
+        }
+
+        .distance-row .d-value {
+            font-weight: 700;
+            color: #374151;
+        }
+
+        .distance-row .d-value.highlight {
+            color: #d63031;
+            font-size: 1rem;
+        }
+
+        .nearest-badge {
+            background: #d1fae5;
+            color: #065f46;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        /* Custom marker icons */
+        .receiver-marker-icon {
+            background: #d63031;
+            border: 3px solid white;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(214, 48, 49, 0.5);
+        }
+
+        .donor-marker-icon {
+            background: #6b7280;
+            border: 3px solid white;
+            border-radius: 50%;
+        }
+
+        .nearest-marker-icon {
+            background: #00b894;
+            border: 3px solid white;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0, 184, 148, 0.6);
+            animation: pulse-green 2s infinite;
+        }
+
+        @keyframes pulse-green {
+            0%, 100% { box-shadow: 0 2px 8px rgba(0,184,148,0.6); }
+            50% { box-shadow: 0 2px 20px rgba(0,184,148,0.9); }
+        }
+
+        .map-instructions {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 10px 14px;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.85rem;
+            color: #92400e;
+            margin-bottom: 12px;
+        }
+
+        /* Results counter */
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+
+        .results-count {
+            font-weight: 700;
+            color: #d63031;
+            font-size: 1rem;
+        }
+
+        .results-subtitle {
+            font-size: 0.85rem;
+            color: #6b7280;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header-bar">
+        <div class="header-content">
+            <button class="btn btn-text" onclick="goBack()">← Back</button>
+            <h1>Available Donors</h1>
+            <button class="btn btn-text" onclick="logoutUser()">Logout</button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container results-container">
+
+        <!-- Results Header -->
+        <div id="resultsHeader" class="results-header hidden">
+            <div>
+                <span class="results-count" id="resultsCount">0 donors found</span>
+                <p class="results-subtitle" id="resultsSubtitle" style="margin:0;"></p>
+            </div>
+        </div>
+
+        <!-- Toggle Views -->
+        <div class="view-toggle">
+            <button class="view-btn active" id="listViewBtn" onclick="switchView('list')">
+                📋 List View
+            </button>
+            <button class="view-btn" id="mapViewBtn" onclick="switchView('map')">
+                🗺️ Map View
+            </button>
+        </div>
+
+        <!-- List View -->
+        <div id="listView" class="results-view active">
+            <div id="donorsList" class="donors-list">
+                <div class="loading-message">
+                    <div class="spinner-small"></div>
+                    <p>Loading donors...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map View -->
+        <div id="mapView" class="results-view hidden">
+            <div class="map-instructions">
+                📍 <strong>Click on any donor marker</strong> to see details and contact options.
+                The <span style="color:#00b894;font-weight:700;">green marker</span> is the nearest available donor.
+            </div>
+
+            <div class="map-container">
+                <div id="leafletMap"></div>
+            </div>
+
+            <!-- Map Legend -->
+            <div class="map-legend">
+                <h4>Map Legend</h4>
+                <div class="legend-item">
+                    <span class="legend-marker your-location"></span> Your Location (Receiver)
+                </div>
+                <div class="legend-item">
+                    <span class="legend-marker nearest-donor"></span> Nearest Available Donor
+                </div>
+                <div class="legend-item">
+                    <span class="legend-marker donor-location"></span> Other Donors
+                </div>
+            </div>
+
+            <!-- Distance Info Panel (nearest donor) -->
+            <div id="nearestDonorPanel" class="distance-info-panel hidden">
+                <h4>🏆 Nearest Donor Details</h4>
+                <div id="nearestDonorDetails"></div>
+            </div>
+
+            <!-- All Donors Distance Table -->
+            <div id="allDonorsDistancePanel" class="distance-info-panel hidden" style="margin-top:12px;">
+                <h4>📊 All Donors - Distance & Travel Time</h4>
+                <div id="allDonorsDistanceTable"></div>
+            </div>
+        </div>
+
+        <!-- No Results -->
+        <div id="noResults" class="no-results hidden">
+            <div class="empty-state">
+                <div class="empty-icon">🔍</div>
+                <h3>No Donors Found</h3>
+                <p>We couldn't find any available donors matching your criteria.</p>
+                <p style="font-size:0.9em;color:#666;">
+                    Try searching in a different location or contact your nearest blood bank.
+                </p>
+                <button class="btn btn-primary" onclick="goBack()">New Search</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact Modal -->
+    <div id="contactModal" class="modal hidden">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeContactModal()">×</button>
+            <h2>Contact Donor</h2>
+            <div id="donorContactInfo" class="contact-info"></div>
+            <div class="contact-actions">
+                <p class="contact-note">💡 You can now reach out to this donor directly</p>
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="callDonor()">📞 Call Donor</button>
+                    <button class="btn btn-secondary" onclick="emailDonor()">✉️ Send Email</button>
+                    <button class="btn btn-secondary" onclick="smsDonor()">💬 Send Message</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-text" onclick="closeContactModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alerts -->
+    <div id="alertContainer" class="alert-container"></div>
+
+    <!-- Loading Spinner -->
+    <div id="loadingSpinner" class="loading-spinner hidden">
+        <div class="spinner"></div>
+        <p>Processing...</p>
+    </div>
+
+   
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="{{ url_for('static', filename='main.js') }}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSearchResults();
+        });
+    </script>
+</body>
+</html>
